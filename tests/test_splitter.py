@@ -59,6 +59,12 @@ def test_chapter_content_excludes_heading():
     assert "这是第一章正文。" in result.chapters[0].content
 
 
+def test_chapter_title_strips_chinese_chapter_prefix():
+    text = "第三章 打虎\n正文三\n第二章 上山\n正文二\n第四章 下山\n正文四"
+    result = split_text(text, SplitConfiguration(method="chapter_zh"))
+    assert [chapter.title for chapter in result.chapters] == ["打虎", "上山", "下山"]
+
+
 def test_empty_text_returns_one_empty_chapter():
     result = split_text("", SplitConfiguration(method="auto"))
     assert len(result.chapters) >= 1

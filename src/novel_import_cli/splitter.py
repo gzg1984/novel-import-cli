@@ -52,7 +52,7 @@ class SplitResult:
 
 
 _PATTERNS = [
-    ("chapter_zh", re.compile(r"(?m)^[ \t]*(第[零〇一二三四五六七八九十百千0-9]+[章节回卷部篇]|番外[ \t]*[^\n]*)")),
+    ("chapter_zh", re.compile(r"(?m)^[ \t]*(第[零〇一二三四五六七八九十百千0-9]+[章节回卷部篇][^\n]*|番外[ \t]*[^\n]*)")),
     ("section_zh", re.compile(r"(?m)^[ \t]*(第[零〇一二三四五六七八九十百千0-9]+(?:回|节|卷|幕|场|部)[^\n]*)")),
     ("cn_numbered", re.compile(r"(?m)^[ \t]*[一二三四五六七八九十百千]+[、.．][^\n]*")),
     ("numbered", re.compile(r"(?m)^[ \t]*\d{1,6}[.．、）)][ \t]*[^\n]*")),
@@ -134,10 +134,29 @@ def _split_matches(
         newline = text.find("\n", offset, next_offset)
         content_start = newline + 1 if newline >= 0 else offset
         content = text[content_start:next_offset].strip()
+        clean_title = title.strip()
+        if mode == "chapter_zh":
+            match = re.match(r"第[零〇一二三四五六七八九十百千0-9]+章\s*(.*)$", clean_title)
+            if match:
+                clean_title = match.group(1).strip() or clean_title
+            match = re.match(r"第[零〇一二三四五六七八九十百千0-9]+部\s*(.*)$", clean_title)
+            if match:
+                clean_title = match.group(1).strip() or clean_title
+        elif mode == "section_zh":
+            clean_title = clean_title
+        elif mode in ("cn_numbered", "numbered"):
+            clean_title = re.sub(r"^\d{1,6}[.．、）)]\s*", "", clean_title)
+            clean_title = re.sub(r"^[一二三四五六七八九十百千]+[、.．]\s*", "", clean_title)
+        elif mode == "chapter_en":
+            clean_title = re.sub(r"(?i)^(?:chapter|part)\s+\d+\s*", "", clean_title).strip() or clean_title
+        elif mode == "markdown":
+            clean_title = re.sub(r"^#{1,3}\s*", "", clean_title).strip() or "章节"
+        if not clean_title:
+            clean_title = f"第{i + 1}章"
         result.append(
             Chapter(
                 chapter_num=chapter_offset + i,
-                title=title,
+                title=clean_title,
                 content=content,
                 word_count=len(content),
                 start_offset=offset,
