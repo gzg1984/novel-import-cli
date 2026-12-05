@@ -281,15 +281,44 @@ class NovelImportProcessor:
             raise ArtifactError("至少需要两个手动切点")
         text = normalized_path.read_text(encoding="utf-8")
         lines_before = [text[:point].count("\n") + 1 for point in split_points]
-        inferred_regex = r"(?m)^第[零〇一二三四五六七八九十百千0-9]+[章节回卷部篇].*$"
-        matches = len(re.findall(inferred_regex, text))
+        headings: list[str] = []
+        for pos in sorted(split_points):
+            line_start = text.rfind("\n", 0, pos) + 1
+            line_end = text.find("\n", pos)
+            if line_end < 0:
+                line_end = len(text)
+            line = text[line_start:line_end].strip()
+            if line:
+                headings.append(line)
+
+        inferred_regex: str | None = None
+        for candidate in (
+            r"(?m)^第[零〇一二三四五六七八九十百千0-9]+[章节回卷部篇].*$",
+            r"(?m)^第[零〇一二三四五六七八九十百千0-9]+回.*$",
+            r"(?m)^\d{1,6}[.．、）)][ \t]*.*$",
+            r"(?m)^#{1,3}[ \t]+.*$",
+        ):
+            if all(re.match(candidate, heading) for heading in headings):
+                inferred_regex = candidate
+                break
+
+        matches = (
+            len(re.findall(inferred_regex, text))
+            if inferred_regex
+            else 0
+        )
+        message = (
+            "根据手动切点推断出章节标题正则"
+            if inferred_regex
+            else "未能从手动切点推断出稳定正则，建议使用固定字数或手动切点"
+        )
         result = {
             "protocol_version": PROTOCOL_VERSION,
             "status": "ok",
             "inferred_regex": inferred_regex,
             "match_count": matches,
             "split_point_line_numbers": lines_before,
-            "message": "按常见中文章节标题正则推断切分模式",
+            "message": message,
         }
         write_json(self.dir / "infer-pattern.json", result)
         return result

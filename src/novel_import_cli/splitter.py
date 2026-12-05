@@ -131,7 +131,9 @@ def _split_matches(
     result = list(base)
     for i, (offset, title) in enumerate(matches):
         next_offset = matches[i + 1][0] if i + 1 < len(matches) else len(text)
-        content = text[offset:next_offset].strip()
+        newline = text.find("\n", offset, next_offset)
+        content_start = newline + 1 if newline >= 0 else offset
+        content = text[content_start:next_offset].strip()
         result.append(
             Chapter(
                 chapter_num=chapter_offset + i,

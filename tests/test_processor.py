@@ -69,3 +69,17 @@ def test_clean_updates_normalized_artifact(tmp_path):
     normalized = (artifact_dir / "normalized.txt").read_text(encoding="utf-8")
     assert "https://" not in normalized
     assert "公众号" not in normalized
+
+
+def test_infer_pattern_from_chinese_headings(tmp_path):
+    artifact_dir = tmp_path / "artifact"
+    processor = NovelImportProcessor(artifact_dir)
+    original = tmp_path / "headings.txt"
+    original.write_text(
+        "第一章 开始\n正文一\n第二章 发展\n正文二",
+        encoding="utf-8",
+    )
+    processor.probe(original)
+    result = processor.infer_pattern([0, len("第一章 开始\n正文一\n")])
+    assert result["status"] == "ok"
+    assert result["inferred_regex"]

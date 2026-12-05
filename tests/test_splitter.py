@@ -51,6 +51,14 @@ def test_manual_points_preserve_offsets():
     assert result.chapters[1].start_offset == 4
 
 
+def test_chapter_content_excludes_heading():
+    text = "第一章 开始\n这是第一章正文。\n第二章 发展\n这是第二章正文。"
+    result = split_text(text, SplitConfiguration(method="chapter_zh"))
+    assert len(result.chapters) == 2
+    assert "第一章 开始" not in result.chapters[0].content
+    assert "这是第一章正文。" in result.chapters[0].content
+
+
 def test_empty_text_returns_one_empty_chapter():
     result = split_text("", SplitConfiguration(method="auto"))
     assert len(result.chapters) >= 1
